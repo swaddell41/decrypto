@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decrypto Dealer</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+}
+.container {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 16px;
+    text-align: center;
+}
+h1 {
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #f8fafc;
+}
+.subtitle {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    margin-bottom: 32px;
+}
+.btn {
+    display: block;
+    width: 100%;
+    padding: 18px 0;
+    margin: 12px 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    color: #fff;
+    transition: opacity 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+.btn:hover { opacity: 0.85; }
+.btn:active { opacity: 0.7; }
+.btn-a { background: #2563eb; }
+.btn-b { background: #9333ea; }
+.btn-code-a { background: #1d4ed8; }
+.btn-code-b { background: #7e22ce; }
+.btn-hide { background: #334155; }
+.btn-new { background: #16a34a; }
+.divider {
+    border: none;
+    border-top: 1px solid #1e293b;
+    margin: 28px 0;
+}
+.section-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #64748b;
+    margin-bottom: 8px;
+}
+.codes-left {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-top: 4px;
+}
+.word-list {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 4px 20px;
+    margin: 20px 0;
+    text-align: left;
+}
+.word-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #334155;
+}
+.word-row:last-child { border-bottom: none; }
+.word-num {
+    font-size: 1.5rem;
+    font-weight: 700;
+    min-width: 36px;
+}
+.word-text {
+    font-size: 1.25rem;
+}
+.code-card {
+    background: #dc2626;
+    border-radius: 16px;
+    padding: 40px 20px;
+    margin: 28px 0;
+}
+.code-digits {
+    font-size: 3rem;
+    font-weight: 800;
+    letter-spacing: 4px;
+    color: #fff;
+}
+.code-round {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.7);
+    margin-top: 12px;
+}
+.empty-msg {
+    font-size: 1.2rem;
+    margin: 40px 0;
+    color: #fbbf24;
+}
+</style>
+</head>
+<body>
+
+<div class="container" id="app"></div>
+
+<script>
+// -----------------------------------------------------------------------
+// Word pool — 420 common, non-proper nouns
+// -----------------------------------------------------------------------
+const WORDS = [
+    "anchor","apple","arrow","baby","badge","balloon","banana","band",
+    "bank","bark","barrel","basket","battery","beach","beard","bed",
+    "bell","belt","bench","bicycle","blade","blanket","blizzard","block",
+    "board","boat","bomb","bone","book","boot","bottle","boulder",
+    "bow","bowl","box","brain","branch","bread","brick","bridge",
+    "brush","bubble","bucket","bug","bullet","burn","bus","butter",
+    "button","cabin","cable","cage","cake","camera","camp","candle",
+    "candy","canyon","cape","card","carpet","carrot","castle","cat",
+    "cave","chain","chair","chalk","charm","cheese","chest","chicken",
+    "chimney","chip","circle","cliff","cloak","clock","cloud","clown",
+    "coach","coal","coat","cobweb","coconut","coffee","coin","comet",
+    "compass","cookie","copper","coral","cork","corn","couch","cow",
+    "crab","crane","crater","cream","cricket","crown","crystal","cube",
+    "curtain","cushion","dagger","dam","dance","dart","deck","deer",
+    "desert","desk","diamond","dice","dinner","dinosaur","dock","dog",
+    "dolphin","dome","donkey","door","dragon","drain","drawer","dream",
+    "dress","drill","drum","duck","dump","dust","eagle","earth",
+    "eclipse","egg","elbow","engine","envelope","eraser","eye","fabric",
+    "face","factory","fan","fang","farm","feather","fence","fern",
+    "field","finger","fire","fish","flag","flame","flask","flood",
+    "floor","flower","flute","fog","forest","fork","fossil","fountain",
+    "fox","frame","frog","frost","fruit","furnace","galaxy","garage",
+    "garden","garlic","gate","gem","ghost","giraffe","glacier","glass",
+    "globe","glove","glue","goat","gold","gorilla","grain","grape",
+    "grass","grave","gravel","guitar","gum","hammer","hamster","hand",
+    "harbor","harp","hat","hawk","heart","hedge","helmet","herb",
+    "hill","hive","hole","honey","hood","hook","horn","horse",
+    "hose","hotel","house","hurricane","ice","iceberg","igloo","ink",
+    "insect","iron","island","ivy","jacket","jail","jar","jaw",
+    "jelly","jet","jewel","jungle","ketchup","kettle","key","kite",
+    "knee","knife","knot","ladder","lake","lamp","lantern","lava",
+    "leaf","lemon","lens","letter","library","lid","light","lime",
+    "lion","lizard","lock","log","loop","luggage","lunch","machine",
+    "magnet","mango","map","marble","marsh","mask","match","maze",
+    "meadow","medal","melon","meteor","milk","mill","mine","mirror",
+    "missile","mitten","moat","monkey","moon","moss","moth","mountain",
+    "mouse","mud","muffin","mushroom","nail","napkin","neck","needle",
+    "nest","net","night","noise","nose","nut","oak","oar",
+    "ocean","olive","onion","orange","orbit","orchid","otter","oven",
+    "owl","oyster","paddle","page","pail","paint","palace","palm",
+    "pan","pancake","panda","paper","park","parrot","paste","path",
+    "peach","peanut","pearl","pebble","pencil","pepper","piano","pickle",
+    "picture","pie","pier","pig","pillow","pilot","pine","pipe",
+    "pizza","planet","plant","plate","plum","pocket","pond","pool",
+    "popcorn","pot","potato","powder","prism","puddle","pumpkin","puppet",
+    "puzzle","pyramid","quartz","rabbit","racket","radio","raft","rain",
+    "rainbow","ramp","ranch","raven","ribbon","rice","ridge","ring",
+    "river","road","robot","rock","rocket","roof","root","rope",
+    "rose","ruby","saddle","sail","salt","sand","satellite","sauce",
+    "scale","scarf","scissors","screen","seal","seed","shadow","shark",
+    "sheep","shelf","shell","shield","ship","shoe","shovel","silver",
+    "skeleton","skull","sky","sled","sleeve","slime","smoke","snail",
+    "snake","snow","soap","sock","sofa","spark","sphere","spider",
+    "sponge","spoon","spring","square","squirrel","stage","stamp","star",
+    "statue","steam","steel","stick","stone","storm","stove","straw",
+    "string","sugar","sun","swamp","swan","sword","syrup","table",
+    "tank","tape","teeth","temple","tent","thermometer","thorn","thunder",
+    "ticket","tide","tiger","timber","toast","tomb","tongue","torch",
+    "tornado","tower","track","trap","treasure","tree","triangle","trophy",
+    "truck","trumpet","tunnel","turtle","twig","umbrella","uniform","valley",
+    "van","vault","vine","violin","volcano","wagon","wall","walnut",
+    "wand","water","wave","web","whale","wheat","wheel","whistle",
+    "willow","wind","window","wing","wire","wizard","wolf","wood",
+    "wool","worm","wrench","yacht","yarn","zebra"
+];
+
+// -----------------------------------------------------------------------
+// Utility functions
+// -----------------------------------------------------------------------
+function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+function permutations(items, k) {
+    const result = [];
+    function helper(chosen, remaining) {
+        if (chosen.length === k) { result.push(chosen.slice()); return; }
+        for (let i = 0; i < remaining.length; i++) {
+            chosen.push(remaining[i]);
+            helper(chosen, remaining.filter((_, idx) => idx !== i));
+            chosen.pop();
+        }
+    }
+    helper([], items);
+    return result;
+}
+
+function sample(arr, n) {
+    return shuffle(arr).slice(0, n);
+}
+
+// -----------------------------------------------------------------------
+// Game state
+// -----------------------------------------------------------------------
+let game = {};
+
+function newGame() {
+    const words = sample(WORDS, 8);
+    const allCodes = permutations([1, 2, 3, 4], 3);
+    game = {
+        teamAWords: words.slice(0, 4),
+        teamBWords: words.slice(4, 8),
+        teamADeck: shuffle(allCodes),
+        teamBDeck: shuffle(allCodes),
+        codesUsedA: 0,
+        codesUsedB: 0
+    };
+}
+
+// -----------------------------------------------------------------------
+// Screens
+// -----------------------------------------------------------------------
+const app = document.getElementById("app");
+
+function showHome() {
+    const codesA = game.teamADeck.length;
+    const codesB = game.teamBDeck.length;
+
+    app.innerHTML = `
+        <h1>Decrypto</h1>
+        <p class="subtitle">Digital Dealer</p>
+
+        <p class="section-label">Keywords</p>
+        <button class="btn btn-a" id="revealA">Reveal Team A Keywords</button>
+        <button class="btn btn-b" id="revealB">Reveal Team B Keywords</button>
+
+        <hr class="divider">
+
+        <p class="section-label">Codes</p>
+        <button class="btn btn-code-a" id="codeA">Get Code &mdash; Team A</button>
+        <p class="codes-left">${codesA} code${codesA !== 1 ? "s" : ""} remaining</p>
+        <button class="btn btn-code-b" id="codeB" style="margin-top:16px">Get Code &mdash; Team B</button>
+        <p class="codes-left">${codesB} code${codesB !== 1 ? "s" : ""} remaining</p>
+
+        <hr class="divider">
+
+        <button class="btn btn-new" id="newGame">New Game</button>
+    `;
+
+    document.getElementById("revealA").onclick = () => showReveal("a");
+    document.getElementById("revealB").onclick = () => showReveal("b");
+    document.getElementById("codeA").onclick = () => showCode("a");
+    document.getElementById("codeB").onclick = () => showCode("b");
+    document.getElementById("newGame").onclick = () => { newGame(); showHome(); };
+}
+
+function showReveal(team) {
+    const words = team === "a" ? game.teamAWords : game.teamBWords;
+    const label = team === "a" ? "A" : "B";
+    const accent = team === "a" ? "#2563eb" : "#9333ea";
+
+    const rows = words.map((w, i) => `
+        <div class="word-row">
+            <span class="word-num" style="color:${accent}">${i + 1}</span>
+            <span class="word-text">${w.toUpperCase()}</span>
+        </div>
+    `).join("");
+
+    app.innerHTML = `
+        <h1>Team ${label}</h1>
+        <p class="subtitle">Show only to your team!</p>
+        <div class="word-list">${rows}</div>
+        <button class="btn btn-hide" id="hide">Hide</button>
+    `;
+
+    document.getElementById("hide").onclick = showHome;
+}
+
+function showCode(team) {
+    const deck = team === "a" ? game.teamADeck : game.teamBDeck;
+    const label = team === "a" ? "A" : "B";
+
+    if (deck.length === 0) {
+        app.innerHTML = `
+            <h1>Team ${label}</h1>
+            <p class="empty-msg">No codes remaining!<br>All 24 permutations have been used.</p>
+            <button class="btn btn-hide" id="back">Back</button>
+        `;
+        document.getElementById("back").onclick = showHome;
+        return;
+    }
+
+    const code = deck.shift();
+    if (team === "a") game.codesUsedA++; else game.codesUsedB++;
+    const roundNum = team === "a" ? game.codesUsedA : game.codesUsedB;
+    const codeStr = code.join(" \u2014 ");
+
+    app.innerHTML = `
+        <h1>Team ${label} Code</h1>
+        <p class="subtitle">Look away if you're not the encryptor!</p>
+        <div class="code-card">
+            <div class="code-digits">${codeStr}</div>
+            <div class="code-round">Round ${roundNum} of 24</div>
+        </div>
+        <button class="btn btn-hide" id="done">Done</button>
+    `;
+
+    document.getElementById("done").onclick = showHome;
+}
+
+// -----------------------------------------------------------------------
+// Boot
+// -----------------------------------------------------------------------
+newGame();
+showHome();
+</script>
+</body>
+</html>
